@@ -5206,25 +5206,25 @@ leading/trailing whitespace.
 
 Compute the average bits-per-weight of a prepared `coreai-opt` model.
 
-Walks the module tree once. For each parametrized weight, the dense original
-tensor is counted at its effective compressed cost (eager mode quantization or
-palettization). Every other directly-owned parameter (biases, norms) and every
-buffer (BatchNorm running stats, RoPE caches, etc.) are counted at their
-full-precision dtype cost, regardless of `persistent=`.
+Walks the module tree once. Each compressed weight is counted at its effective
+compressed cost: eager mode quantization or palettization parametrizations, or
+graph mode weight fake-quantizers. Every other directly-owned parameter (biases,
+norms) and every buffer (BatchNorm running stats, RoPE caches, etc.) are counted
+at their full-precision dtype cost, regardless of `persistent=`.
 
 * **Parameters:**
-  **model** (*torch.nn.Module*) – A full-precision, eager-mode quantized, or
-  palettized prepared model.
+  **model** (*torch.nn.Module*) – A full-precision model, an eager mode quantized or
+  palettized prepared model, or a graph mode quantized prepared model.
 * **Returns:**
   Overall bpw, per-module breakdown, and the total
   number of bits and weights used to derive them.
 * **Return type:**
   [BitsPerWeightResult](coreai_opt.inspection.BitsPerWeightResult.md#coreai_opt.inspection.BitsPerWeightResult)
 * **Raises:**
-  **NotImplementedError** – If `model` is a graph-mode prepared model (a
-      `torch.fx.GraphModule`) or a `torch.export.ExportedProgram`, or if it
-      contains a weight compression whose storage cost this utility cannot
-      compute.
+  **NotImplementedError** – If `model` is a `torch.export.ExportedProgram`, a
+      `torch.fx.GraphModule` not returned by `prepare()` (for example a
+      finalized one), or if it contains a weight compression whose storage
+      cost this utility cannot compute.
 
 
 # coreai_opt.palettization.KMeansPalettizer.html.md
@@ -9952,14 +9952,14 @@ The returned [`BitsPerWeightResult`](../api/generated/coreai_opt.inspection.Bits
 
 The utility supports:
 
-- **Eager-mode integer weight quantization**: any spec-supported integer dtype, any quantization scheme (symmetric or asymmetric), at any granularity.
-- **Eager-mode floating-point weight quantization**: FP8 (`e4m3`, `e5m2`) and FP4 (`e2m1`).
+- **Integer weight quantization** in eager and graph mode: any spec-supported integer dtype, any quantization scheme (symmetric or asymmetric), at any granularity.
+- **Floating-point weight quantization** in eager and graph mode: FP8 (`e4m3`, `e5m2`) and FP4 (`e2m1`).
 - **Palettization** at any spec-supported `n_bits`, including a quantized LUT.
 
 Sub-byte payloads and zero-points are packed at `n_bits` with no padding.
 
 #### NOTE
-Sparsity (pruning) and models quantized using graph mode (`ExecutionMode.GRAPH`) are currently not supported.
+Sparsity (pruning) is currently not supported.
 
 #### NOTE
 This is an analytical estimate computed on a *prepared* `coreai-opt` model and as such does not reflect the exported asset size of any [`finalize()` backend](../introduction/integration_coreai.md). Passing a finalized model to the utility is not supported.
